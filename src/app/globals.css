@@ -1,0 +1,480 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Design tokens — "teardown bench"
+   Black base, graphite surfaces, titanium metal, white type, electric blue
+   reserved for interaction and highlighted components.
+   ========================================================================== */
+@theme {
+  --color-black: #000000;
+  --color-graphite-950: #0b0b0d;
+  --color-graphite-900: #111214;
+  --color-graphite-850: #16171a;
+  --color-graphite-800: #1d1e22;
+  --color-graphite-700: #2a2c31;
+  --color-graphite-600: #3a3d44;
+  --color-titanium-500: #8c9099;
+  --color-titanium-400: #a3a7af;
+  --color-titanium-300: #b8bcc3;
+  --color-titanium-200: #d4d7dc;
+  --color-titanium-100: #e9eaed;
+  --color-white: #f4f5f7;
+  --color-electric-600: #1f63e0;
+  --color-electric-500: #2f7dff;
+  --color-electric-400: #5a98ff;
+  --color-electric-300: #8bb6ff;
+  --color-success: #3ccf91;
+  --color-warning: #f2b544;
+  --color-danger: #ff5c5c;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale (1.25 minor third, 16px base) */
+  --text-display: clamp(2.75rem, 1.6rem + 4.6vw, 5.5rem);
+  --text-display--line-height: 0.98;
+  --text-h1: clamp(2.25rem, 1.6rem + 2.6vw, 3.75rem);
+  --text-h1--line-height: 1.04;
+  --text-h2: clamp(1.75rem, 1.35rem + 1.6vw, 2.75rem);
+  --text-h2--line-height: 1.1;
+  --text-h3: 1.375rem;
+  --text-h3--line-height: 1.25;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html {
+    background: var(--color-black);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--color-black);
+    color: var(--color-white);
+    font-family: var(--font-sans);
+    font-variation-settings: "wdth" 100;
+    font-feature-settings: "ss01", "tnum" 0;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-electric-500) 45%, transparent);
+    color: var(--color-white);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-electric-400);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* Expanded, heavy machined headline — the brand's typographic signature. */
+  .type-machined {
+    font-variation-settings: "wdth" 125;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+
+  .type-wide {
+    font-variation-settings: "wdth" 112;
+    letter-spacing: -0.015em;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Brushed-titanium text fill for a single display element. */
+  .text-titanium-sheen {
+    background: linear-gradient(100deg, #f4f5f7 0%, #b8bcc3 38%, #f4f5f7 55%, #8c9099 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hairline {
+    border-color: var(--color-graphite-700);
+  }
+
+  .container-page {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+  }
+
+  .prose-page {
+    max-width: 68ch;
+  }
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* ==========================================================================
+   Motion system
+   Rule: transform/opacity only (no layout shift); everything is disabled by
+   prefers-reduced-motion (see base layer) and content is visible without JS.
+   ========================================================================== */
+
+/* --- Scroll reveal --------------------------------------------------------
+   Hidden only once JS has marked <html class="js">; revealed by a single
+   shared IntersectionObserver (RevealObserver). If that never runs, the
+   fallback animation shows everything after 2.5s. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity 0.8s var(--ease-out-expo),
+    transform 0.9s var(--ease-out-expo);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+/* Safety net only until the observer is running (it adds .reveal-ready). */
+.js:not(.reveal-ready) [data-reveal] {
+  animation: reveal-fallback 0s linear 2.5s forwards;
+}
+.js [data-reveal="fade"] {
+  transform: none;
+}
+.js [data-reveal="scale"] {
+  transform: scale(0.96);
+}
+.js [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+@keyframes reveal-fallback {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* --- Page enter (opacity only: transforms would break GSAP pinning) ------ */
+.page-enter {
+  animation: page-fade 0.32s ease-out both;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* --- Premium button feedback: a single sheen sweep on hover -------------- */
+.btn-sheen {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 35%, var(--sheen, rgb(255 255 255 / 0.55)) 50%, transparent 65%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-sheen:hover::after {
+    transform: translateX(120%);
+    transition: transform 0.75s var(--ease-out-expo);
+  }
+}
+
+/* --- Interactive card: elevation, spotlight border, optional tilt -------- */
+.card-interactive {
+  --mx: 50%;
+  --my: 0%;
+  --rx: 0deg;
+  --ry: 0deg;
+  position: relative;
+  isolation: isolate;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);
+  transition:
+    transform 0.45s var(--ease-out-expo),
+    box-shadow 0.45s var(--ease-out-expo),
+    border-color 0.3s ease;
+  will-change: transform;
+}
+.card-interactive::before {
+  /* Spotlight that follows the pointer along the border. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(240px circle at var(--mx) var(--my), rgb(90 152 255 / 0.65), transparent 65%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.card-interactive::after {
+  /* Soft inner glow under the pointer. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(47 125 255 / 0.08), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-interactive:hover {
+    transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translate3d(0, -4px, 0);
+    box-shadow:
+      0 24px 48px -24px rgb(0 0 0 / 0.9),
+      0 0 0 1px rgb(90 152 255 / 0.12);
+  }
+  .card-interactive:hover::before,
+  .card-interactive:hover::after {
+    opacity: 1;
+  }
+}
+/* Touch: clear press feedback instead of hover/tilt. */
+.card-interactive:active {
+  transform: scale(0.985);
+}
+.card-interactive:focus-visible::before {
+  opacity: 1;
+}
+
+/* Animated icon tile (reacts to its card's hover/focus). */
+.icon-tile {
+  transition:
+    transform 0.5s var(--ease-out-expo),
+    color 0.3s ease,
+    background-color 0.3s ease,
+    border-color 0.3s ease;
+}
+.group:hover .icon-tile,
+.group:focus-visible .icon-tile {
+  transform: translate3d(0, -2px, 0) rotate(-6deg) scale(1.06);
+  color: var(--color-electric-300);
+  border-color: rgb(47 125 255 / 0.45);
+  background-color: rgb(47 125 255 / 0.1);
+}
+
+/* --- Section divider: a hairline with a soft electric core --------------- */
+.section-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--color-graphite-700) 20%, rgb(90 152 255 / 0.55) 50%, var(--color-graphite-700) 80%, transparent);
+}
+
+/* --- Hero atmosphere ----------------------------------------------------- */
+.hero-glow {
+  background:
+    radial-gradient(38rem 30rem at var(--gx, 68%) var(--gy, 42%), rgb(47 125 255 / 0.16), transparent 70%),
+    radial-gradient(24rem 18rem at 85% 85%, rgb(184 188 195 / 0.06), transparent 70%);
+  transition: background-position 0.3s;
+}
+.hero-breathe {
+  animation: breathe 7s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+.hero-chip {
+  animation: chip-in 0.9s var(--ease-out-expo) both;
+  animation-delay: calc(0.55s + var(--i, 0) * 90ms);
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+/* --- Selected-state check & confirmation animations --------------------- */
+.check-draw path {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: check-draw 0.7s 0.25s var(--ease-out-expo) forwards;
+}
+.check-ring {
+  animation: ring-pop 0.6s var(--ease-out-expo) both;
+}
+@keyframes check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ring-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.rise-in {
+  animation: chip-in 0.8s var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+/* Current stage pulse (tracking timeline). */
+.pulse-ring {
+  animation: pulse-ring 2.2s ease-out infinite;
+}
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(47 125 255 / 0.55);
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 10px rgb(47 125 255 / 0);
+  }
+}
+
+/* Shake for "fix these fields" feedback. */
+.shake {
+  animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* Mobile menu items cascade in. */
+.menu-item-in {
+  animation: chip-in 0.5s var(--ease-out-expo) both;
+  animation-delay: calc(0.08s + var(--i, 0) * 45ms);
+}
+
+/* Dropdown (navigation menu) motion. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+}
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.985);
+  }
+}
+
+/* --- Selective parallax via CSS scroll-driven animations ----------------
+   Zero JavaScript; browsers without support simply don't move. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-slow {
+      animation: parallax-y linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+    .parallax-zoom {
+      animation: parallax-zoom linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+  }
+}
+@keyframes parallax-y {
+  from {
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    transform: translate3d(0, -28px, 0);
+  }
+}
+@keyframes parallax-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+  .card-interactive,
+  .card-interactive:hover {
+    transform: none;
+  }
+}
+
+/* Tracking timeline: segments fill in sequence, progress bar grows. */
+.line-fill {
+  transform-origin: top;
+  animation: grow-y 0.5s var(--ease-out-expo) both;
+  animation-delay: calc(0.15s + var(--i, 0) * 90ms);
+}
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+.bar-grow {
+  transform-origin: left;
+  animation: grow-x 1s var(--ease-out-expo) 0.2s both;
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
