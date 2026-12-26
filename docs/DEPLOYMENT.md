@@ -19,6 +19,8 @@ npm run admin:grant -- --email you@example.com --role owner
 ```
 Further staff are added in Admin → Team. Only confirmed sign-in emails can be granted roles.
 
+> `npm run admin:grant` reads `.env.local`, so it only ever targets the **local** database. For the first owner in **production**, use `scripts/production/bootstrap-owner.sql` in the production project's Supabase Dashboard → SQL Editor (no service-role key leaves Supabase). After that, add staff from Admin → Team.
+
 ## 2. Tests
 ```bash
 npm run typecheck && npm run lint
